@@ -1,0 +1,108 @@
+name: Phase 5 - Reader and Browse Glass
+
+on:
+  push:
+    branches:
+      - glass-edition
+    paths:
+      - '.github/workflows/phase-5-reader-browse.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  reader-browse-glass:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: glass-edition
+
+      - name: Apply Reader and Browse Glass
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path("app/src/main/java/eu/kanade/presentation")
+
+          # Browse source cards
+          p = root / "browse/components/BaseBrowseItem.kt"
+          s = p.read_text()
+
+          imports = [
+              "import androidx.compose.foundation.background",
+              "import androidx.compose.foundation.shape.RoundedCornerShape",
+              "import androidx.compose.ui.draw.clip",
+              "import androidx.compose.ui.unit.dp",
+          ]
+
+          for imp in imports:
+              if imp not in s:
+                  s = s.replace(
+                      "import androidx.compose.foundation.combinedClickable",
+                      imp + "\nimport androidx.compose.foundation.combinedClickable",
+                      1
+                  )
+
+          old = """modifier = modifier
+                      .combinedClickable("""
+
+          new = """modifier = modifier
+                      .clip(RoundedCornerShape(16.dp))
+                      .background(
+                          MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                      )
+                      .combinedClickable("""
+
+          if new not in s:
+              assert s.count(old) == 1, "Browse layout mismatch"
+              s = s.replace(old, new, 1)
+
+          p.write_text(s)
+          print("Browse Glass applied")
+
+          # Reader toolbar material
+          p = root / "reader/appbars/ReaderAppBars.kt"
+          s = p.read_text()
+
+          imp = "import androidx.compose.ui.graphics.Brush"
+          if imp not in s:
+              s = s.replace(
+                  "import androidx.compose.ui.Modifier",
+                  imp + "\nimport androidx.compose.ui.Modifier",
+                  1
+              )
+
+          old = ".background(backgroundColor)"
+          new = """.background(
+                          Brush.verticalGradient(
+                              listOf(
+                                  backgroundColor.copy(alpha = 0.98f),
+                                  backgroundColor.copy(alpha = 0.82f),
+                              ),
+                          ),
+                      )"""
+
+          if old in s:
+              assert s.count(old) == 2, "Reader layout mismatch"
+              s = s.replace(old, new)
+          else:
+              assert s.count("Brush.verticalGradient(") >= 2, "Reader target missing"
+
+          p.write_text(s)
+          print("Reader Glass applied")
+          PY
+
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add app/src/main/java/eu/kanade/presentation/browse/components/BaseBrowseItem.kt
+          git add app/src/main/java/eu/kanade/presentation/reader/appbars/ReaderAppBars.kt
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Phase 5: Reader and Browse Glass"
+            git push origin HEAD:glass-edition
+          fi 
