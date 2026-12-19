@@ -29,9 +29,10 @@ internal fun LibraryComfortableGrid(
         globalSearchItem(searchQuery, onGlobalSearchClicked)
 
         items(
-            items = items,
-            contentType = { "library_comfortable_grid_item" },
-        ) { libraryItem ->
+    items = items,
+    key = { it.libraryManga.manga.id },
+    contentType = { "library_comfortable_grid_item" },
+) { libraryItem ->
             val manga = libraryItem.libraryManga.manga
             MangaComfortableGridItem(
                 isSelected = manga.id in selection,
