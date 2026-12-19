@@ -28,7 +28,9 @@ fun GlassSurface(
     radius: Dp = GlassTokens.corner,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(radius)
+    val shape = remember(radius) {
+    RoundedCornerShape(radius)
+} 
 
     val top = if (dark) {
         Color.White.copy(alpha = 0.16f)
