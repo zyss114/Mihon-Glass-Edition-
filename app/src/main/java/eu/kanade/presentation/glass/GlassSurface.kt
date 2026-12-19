@@ -1,8 +1,5 @@
 package eu.kanade.presentation.glass
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -50,24 +47,12 @@ fun GlassSurface(
         Color.White.copy(alpha = 0.85f)
     }
 
-    val animatedTop by animateColorAsState(
-        targetValue = top,
-        animationSpec = tween(durationMillis = 250),
-        label = "GlassTop",
-    )
-
-    val animatedBottom by animateColorAsState(
-        targetValue = bottom,
-        animationSpec = tween(durationMillis = 250),
-        label = "GlassBottom",
-    )
-
     Box(
         modifier = modifier
             .clip(shape)
             .background(
                 brush = Brush.verticalGradient(
-                    colors = listOf(animatedTop, animatedBottom),
+                    colors = listOf(top, bottom),
                 ),
             )
             .border(
@@ -77,4 +62,4 @@ fun GlassSurface(
             ),
         content = content,
     )
-}
+} 
