@@ -22,8 +22,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -91,7 +91,13 @@ fun MangaCompactGridItem(
                 MangaCover.Book(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
+                        .alpha(
+                            if (isSelected) {
+                                GRID_SELECTED_COVER_ALPHA
+                            } else {
+                                coverAlpha
+                            },
+                        ),
                     data = coverData,
                 )
             },
@@ -119,7 +125,7 @@ fun MangaCompactGridItem(
 }
 
 /**
- * Title overlay for [MangaCompactGridItem]
+ * Title overlay for [MangaCompactGridItem].
  */
 @Composable
 private fun BoxScope.CoverTextOverlay(
@@ -131,15 +137,24 @@ private fun BoxScope.CoverTextOverlay(
             0f to Color.Transparent,
             1f to Color(0xAA000000),
         )
-    } 
+    }
+
+    val coverShape = remember {
+        RoundedCornerShape(
+            bottomStart = 4.dp,
+            bottomEnd = 4.dp,
+        )
+    }
+
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
+            .clip(coverShape)
             .background(brush = coverGradient)
             .fillMaxHeight(0.33f)
             .fillMaxWidth()
             .align(Alignment.BottomCenter),
     )
+
     Row(
         modifier = Modifier.align(Alignment.BottomStart),
         verticalAlignment = Alignment.Bottom,
@@ -158,6 +173,7 @@ private fun BoxScope.CoverTextOverlay(
             ),
             minLines = 1,
         )
+
         if (onClickContinueReading != null) {
             ContinueReadingButton(
                 size = ContinueReadingButtonSizeSmall,
@@ -184,10 +200,14 @@ fun MangaComfortableGridItem(
     isSelected: Boolean = false,
     titleMaxLines: Int = 2,
     coverAlpha: Float = 1f,
-    coverBadgeStart: (@Composable RowScope.() -> Unit)? = null,
-    coverBadgeEnd: (@Composable RowScope.() -> Unit)? = null,
+    coverBadgeStart: @Composable (RowScope.() -> Unit)? = null,
+    coverBadgeEnd: @Composable (RowScope.() -> Unit)? = null,
     onClickContinueReading: (() -> Unit)? = null,
 ) {
+    val itemShape = remember {
+        RoundedCornerShape(16.dp)
+    }
+
     GridItemSelectable(
         isSelected = isSelected,
         onClick = onClick,
@@ -195,9 +215,11 @@ fun MangaComfortableGridItem(
     ) {
         Column(
             modifier = Modifier
-                .clip(RoundedCornerShape(16.dp))
+                .clip(itemShape)
                 .background(
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    MaterialTheme.colorScheme.surfaceVariant.copy(
+                        alpha = 0.55f,
+                    ),
                 )
                 .padding(4.dp),
         ) {
@@ -206,7 +228,13 @@ fun MangaComfortableGridItem(
                     MangaCover.Book(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
+                            .alpha(
+                                if (isSelected) {
+                                    GRID_SELECTED_COVER_ALPHA
+                                } else {
+                                    coverAlpha
+                                },
+                            ),
                         data = coverData,
                     )
                 },
@@ -225,6 +253,7 @@ fun MangaComfortableGridItem(
                     }
                 },
             )
+
             GridItemTitle(
                 modifier = Modifier.padding(4.dp),
                 title = title,
@@ -237,7 +266,7 @@ fun MangaComfortableGridItem(
 }
 
 /**
- * Common cover layout to add contents to be drawn on top of the cover.
+ * Common cover layout to handle contents drawn on top.
  */
 @Composable
 private fun MangaGridCover(
@@ -254,6 +283,7 @@ private fun MangaGridCover(
     ) {
         cover()
         content?.invoke(this)
+
         if (badgesStart != null) {
             BadgeGroup(
                 modifier = Modifier
@@ -295,7 +325,8 @@ private fun GridItemTitle(
 }
 
 /**
- * Wrapper for grid items to handle selection state, click and long click.
+ * Wrapper for grid items to handle selection,
+ * click and long click.
  */
 @Composable
 private fun GridItemSelectable(
@@ -305,20 +336,23 @@ private fun GridItemSelectable(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val coverShape = remember {
-        RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp)
+    val contentColor = if (isSelected) {
+        MaterialTheme.colorScheme.onSecondary
+    } else {
+        LocalContentColor.current
     }
 
     Box(
-        modifier = Modifier
-            .clip(coverShape) 
+        modifier = modifier
+            .selectedBackground(isSelected)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+            ),
     ) {
-        val contentColor = if (isSelected) {
-            MaterialTheme.colorScheme.onSecondary
-        } else {
-            LocalContentColor.current
-        }
-        CompositionLocalProvider(LocalContentColor provides contentColor) {
+        CompositionLocalProvider(
+            LocalContentColor provides contentColor,
+        ) {
             content()
         }
     }
@@ -331,10 +365,12 @@ private fun Modifier.selectedOutline(
     isSelected: Boolean,
     color: Color,
 ): Modifier = if (isSelected) {
-    drawBehind { drawRect(color = color) }
+    drawBehind {
+        drawRect(color = color)
+    }
 } else {
     this
-} 
+}
 
 /**
  * Layout of list item.
@@ -358,7 +394,10 @@ fun MangaListItem(
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(
+                horizontal = 16.dp,
+                vertical = 8.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MangaCover.Square(
@@ -367,6 +406,7 @@ fun MangaListItem(
                 .alpha(coverAlpha),
             data = coverData,
         )
+
         Text(
             text = title,
             modifier = Modifier
@@ -376,13 +416,17 @@ fun MangaListItem(
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium,
         )
+
         BadgeGroup(content = badge)
+
         if (onClickContinueReading != null) {
             ContinueReadingButton(
                 size = ContinueReadingButtonSizeSmall,
                 iconSize = ContinueReadingButtonIconSizeSmall,
                 onClick = onClickContinueReading,
-                modifier = Modifier.padding(start = ContinueReadingButtonListSpacing),
+                modifier = Modifier.padding(
+                    start = ContinueReadingButtonListSpacing,
+                ),
             )
         }
     }
@@ -400,16 +444,21 @@ private fun ContinueReadingButton(
             onClick = onClick,
             shape = MaterialTheme.shapes.small,
             colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
-                contentColor = contentColorFor(MaterialTheme.colorScheme.primaryContainer),
+                containerColor = MaterialTheme.colorScheme
+                    .primaryContainer.copy(alpha = 0.9f),
+                contentColor = contentColorFor(
+                    MaterialTheme.colorScheme.primaryContainer,
+                ),
             ),
             modifier = Modifier.size(size),
         ) {
             Icon(
                 imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
-                contentDescription = stringResource(MR.strings.action_resume),
+                contentDescription = stringResource(
+                    MR.strings.action_resume,
+                ),
                 modifier = Modifier.size(iconSize),
             )
         }
     }
-}
+} 
