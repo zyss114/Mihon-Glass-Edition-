@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember 
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -29,40 +29,60 @@ fun GlassSurface(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val shape = remember(radius) {
-    RoundedCornerShape(radius)
-} 
-
-    val top = if (dark) {
-        Color.White.copy(alpha = 0.16f)
-    } else {
-        Color.White.copy(alpha = 0.78f)
+        RoundedCornerShape(radius)
     }
 
-    val bottom = if (dark) {
-        Color(0xFF20242C).copy(alpha = 0.88f)
-    } else {
-        Color(0xFFE8EDF5).copy(alpha = 0.90f)
+    val glassBrush = remember(dark) {
+        if (dark) {
+            Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.00f to Color.White.copy(alpha = 0.22f),
+                    0.18f to Color(0xFF454B58).copy(alpha = 0.88f),
+                    0.55f to Color(0xFF303640).copy(alpha = 0.92f),
+                    1.00f to Color(0xFF20242C).copy(alpha = 0.94f),
+                ),
+            )
+        } else {
+            Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.00f to Color.White.copy(alpha = 0.95f),
+                    0.20f to Color(0xFFF4F7FC).copy(alpha = 0.92f),
+                    0.60f to Color(0xFFEFF3FA).copy(alpha = 0.92f),
+                    1.00f to Color(0xFFE0E7F2).copy(alpha = 0.94f),
+                ),
+            )
+        }
     }
 
-    val edge = if (dark) {
-        Color.White.copy(alpha = 0.22f)
-    } else {
-        Color.White.copy(alpha = 0.85f)
+    val borderBrush = remember(dark) {
+        if (dark) {
+            Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.00f to Color.White.copy(alpha = 0.48f),
+                    0.35f to Color.White.copy(alpha = 0.18f),
+                    0.75f to Color.White.copy(alpha = 0.08f),
+                    1.00f to Color.White.copy(alpha = 0.20f),
+                ),
+            )
+        } else {
+            Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.00f to Color.White.copy(alpha = 1.00f),
+                    0.35f to Color.White.copy(alpha = 0.85f),
+                    0.75f to Color(0xFFB8C5D8).copy(alpha = 0.45f),
+                    1.00f to Color.White.copy(alpha = 0.70f),
+                ),
+            )
+        }
     }
 
-    val glassBrush = remember(top, bottom) {
-    Brush.verticalGradient(
-        colors = listOf(top, bottom),
-    )
-    } 
-    
     Box(
         modifier = modifier
             .clip(shape)
-            .background(brush = glassBrush) 
+            .background(brush = glassBrush)
             .border(
                 width = GlassTokens.borderWidth,
-                color = edge,
+                brush = borderBrush,
                 shape = shape,
             ),
         content = content,
