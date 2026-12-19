@@ -191,7 +191,14 @@ fun MangaComfortableGridItem(
         onClick = onClick,
         onLongClick = onLongClick,
     ) {
-        Column {
+        Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(16.dp))
+                .background(
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                )
+                .padding(4.dp),
+        ) {
             MangaGridCover(
                 cover = {
                     MangaCover.Book(
