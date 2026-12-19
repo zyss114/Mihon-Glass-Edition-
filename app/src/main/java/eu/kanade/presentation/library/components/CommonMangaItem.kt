@@ -330,7 +330,11 @@ private fun GridItemSelectable(
 private fun Modifier.selectedOutline(
     isSelected: Boolean,
     color: Color,
-) = drawBehind { if (isSelected) drawRect(color = color) }
+): Modifier = if (isSelected) {
+    drawBehind { drawRect(color = color) }
+} else {
+    this
+} 
 
 /**
  * Layout of list item.
