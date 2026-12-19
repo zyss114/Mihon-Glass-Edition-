@@ -126,6 +126,12 @@ private fun BoxScope.CoverTextOverlay(
     title: String,
     onClickContinueReading: (() -> Unit)? = null,
 ) {
+    val coverGradient = remember {
+        Brush.verticalGradient(
+            0f to Color.Transparent,
+            1f to Color(0xAA000000),
+        )
+    } 
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
