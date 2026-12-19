@@ -28,6 +28,7 @@ import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
@@ -87,7 +88,14 @@ fun ReaderAppBars(
         ) {
             ReaderTopBar(
                 modifier = Modifier
-                    .background(backgroundColor)
+                    .background(
+                Brush.verticalGradient(
+                    listOf(
+                        backgroundColor.copy(alpha = 0.98f),
+                        backgroundColor.copy(alpha = 0.82f),
+                    ),
+                ),
+            )
                     .clickable(onClick = onClickTopAppBar),
                 mangaTitle = mangaTitle,
                 chapterTitle = chapterTitle,
@@ -163,7 +171,14 @@ fun ReaderAppBars(
                 ReaderBottomBar(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(backgroundColor)
+                        .background(
+                Brush.verticalGradient(
+                    listOf(
+                        backgroundColor.copy(alpha = 0.98f),
+                        backgroundColor.copy(alpha = 0.82f),
+                    ),
+                ),
+            )
                         .padding(horizontal = MaterialTheme.padding.small)
                         .windowInsetsPadding(WindowInsets.navigationBars),
                     readingMode = readingMode,
