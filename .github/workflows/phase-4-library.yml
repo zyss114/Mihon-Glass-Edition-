@@ -1,0 +1,66 @@
+name: Phase 4 - Library Glass
+
+on:
+  push:
+    branches:
+      - glass-edition
+    paths:
+      - '.github/workflows/phase-4-library.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  library-glass:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: glass-edition
+
+      - name: Apply Library Glass
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("app/src/main/java/eu/kanade/presentation/library/components/CommonMangaItem.kt")
+          s = p.read_text()
+
+          start = s.index("fun MangaComfortableGridItem(")
+          end = s.index("private fun MangaGridCover(", start)
+
+          before = s[:start]
+          section = s[start:end]
+          after = s[end:]
+
+          old = "        Column {\n            MangaGridCover("
+          new = """        Column(
+                      modifier = Modifier
+                          .clip(RoundedCornerShape(16.dp))
+                          .background(
+                              MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                          )
+                          .padding(4.dp),
+                  ) {
+                      MangaGridCover("""
+
+          if new in section:
+              print("Library Glass already applied")
+          else:
+              assert section.count(old) == 1, "Unexpected grid layout"
+              section = section.replace(old, new, 1)
+              s = before + section + after
+              p.write_text(s)
+              print("Library Glass applied successfully")
+          PY
+
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/java/eu/kanade/presentation/library/components/CommonMangaItem.kt
+          if ! git diff --cached --quiet; then
+            git commit -m "Phase 4: Library glass cards"
+            git push origin HEAD:glass-edition
+          fi 
