@@ -1,18 +1,19 @@
 package eu.kanade.tachiyomi.ui.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import eu.kanade.presentation.glass.GlassSurface
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -87,7 +88,6 @@ object HomeScreen : Screen() {
             tab = LibraryTab,
             key = TabNavigatorKey,
         ) { tabNavigator ->
-            // Provide usable navigator to content screen
             CompositionLocalProvider(LocalNavigator provides navigator) {
                 val tabletUi = isTabletUi()
                 val navigationSuiteType = if (tabletUi) {
@@ -95,124 +95,165 @@ object HomeScreen : Screen() {
                 } else {
                     NavigationSuiteType.NavigationBar
                 }
-                val navigationSuiteState = rememberNavigationSuiteScaffoldState()
-        var glassNavVisible by remember { mutableStateOf(true) }
+
+                val navigationSuiteState =
+                    rememberNavigationSuiteScaffoldState()
+
+                var glassNavVisible by remember {
+                    mutableStateOf(true)
+                }
 
                 LaunchedEffect(navigationSuiteState, tabletUi) {
                     if (tabletUi) navigationSuiteState.show()
-                    showBottomNavEvent.receiveAsFlow().collectLatest { show ->
-                glassNavVisible = show
 
-                        if (tabletUi || show) {
-                            navigationSuiteState.show()
-                        } else {
-                            navigationSuiteState.hide()
+                    showBottomNavEvent.receiveAsFlow()
+                        .collectLatest { show ->
+                            glassNavVisible = show
+
+                            if (tabletUi || show) {
+                                navigationSuiteState.show()
+                            } else {
+                                navigationSuiteState.hide()
+                            }
                         }
-                    }
                 }
 
-
-        if (tabletUi) {
-                NavigationSuiteScaffold(
-                    navigationSuiteType = navigationSuiteType,
-                    state = navigationSuiteState,
-                    navigationSuiteColors = NavigationSuiteDefaults.colors(
-                        navigationRailContainerColor = MaterialTheme.colorScheme
-                            .surfaceColorAtElevation(3.dp),
-                    ),
-                    navigationItemVerticalArrangement = Arrangement.Center,
-                    navigationItems = {
-                        TABS.fastForEach { NavigationSuiteItem(it, navigationSuiteType) }
-                    },
-                ) {
-                    AnimatedContent(
-                        targetState = tabNavigator.current,
-                        transitionSpec = {
-                            materialFadeThroughIn(
-                                initialScale = 1f,
-                                durationMillis = TabFadeDuration,
-                            ) togetherWith materialFadeThroughOut(durationMillis = TabFadeDuration)
+                if (tabletUi) {
+                    NavigationSuiteScaffold(
+                        navigationSuiteType = navigationSuiteType,
+                        state = navigationSuiteState,
+                        navigationSuiteColors =
+                            NavigationSuiteDefaults.colors(
+                                navigationRailContainerColor =
+                                    MaterialTheme.colorScheme
+                                        .surfaceColorAtElevation(3.dp),
+                            ),
+                        navigationItemVerticalArrangement =
+                            Arrangement.Center,
+                        navigationItems = {
+                            TABS.fastForEach {
+                                NavigationSuiteItem(
+                                    it,
+                                    navigationSuiteType,
+                                )
+                            }
                         },
-                        label = "tabContent",
                     ) {
-                        tabNavigator.saveableState(key = "currentTab", it) {
-                            it.Content()
+                        AnimatedContent(
+                            targetState = tabNavigator.current,
+                            transitionSpec = {
+                                materialFadeThroughIn(
+                                    initialScale = 1f,
+                                    durationMillis = TabFadeDuration,
+                                ) togetherWith materialFadeThroughOut(
+                                    durationMillis = TabFadeDuration,
+                                )
+                            },
+                            label = "tabContent",
+                        ) {
+                            tabNavigator.saveableState(
+                                key = "currentTab",
+                                it,
+                            ) {
+                                it.Content()
+                            }
                         }
                     }
-                }
-        } else {
-            Column(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    AnimatedContent(
-                        targetState = tabNavigator.current,
-                        transitionSpec = {
-                            materialFadeThroughIn(
-                                initialScale = 1f,
-                                durationMillis = TabFadeDuration,
-                            ) togetherWith materialFadeThroughOut(
-                                durationMillis = TabFadeDuration,
-                            )
-                        },
-                        label = "glassTabContent",
-                    ) {
-                        tabNavigator.saveableState(key = "currentTab", it) {
-                            it.Content()
+                } else {
+                    Column(Modifier.fillMaxSize()) {
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                        ) {
+                            AnimatedContent(
+                                targetState = tabNavigator.current,
+                                transitionSpec = {
+                                    materialFadeThroughIn(
+                                        initialScale = 1f,
+                                        durationMillis = TabFadeDuration,
+                                    ) togetherWith materialFadeThroughOut(
+                                        durationMillis = TabFadeDuration,
+                                    )
+                                },
+                                label = "glassTabContent",
+                            ) {
+                                tabNavigator.saveableState(
+                                    key = "currentTab",
+                                    it,
+                                ) {
+                                    it.Content()
+                                }
+                            }
+                        }
+
+                        if (glassNavVisible) {
+                            FloatingGlassNavigation()
                         }
                     }
-                }
-                if (glassNavVisible) {
-                    FloatingGlassNavigation()
                 }
             }
-        }
 
+            val goToLibraryTab = {
+                tabNavigator.current = LibraryTab
             }
 
-            val goToLibraryTab = { tabNavigator.current = LibraryTab }
-
-            BackHandler(enabled = tabNavigator.current != LibraryTab, onBack = goToLibraryTab)
+            BackHandler(
+                enabled = tabNavigator.current != LibraryTab,
+                onBack = goToLibraryTab,
+            )
 
             LaunchedEffect(Unit) {
                 launch {
-                    librarySearchEvent.receiveAsFlow().collectLatest {
-                        goToLibraryTab()
-                        LibraryTab.search(it)
-                    }
+                    librarySearchEvent.receiveAsFlow()
+                        .collectLatest {
+                            goToLibraryTab()
+                            LibraryTab.search(it)
+                        }
                 }
-                launch {
-                    openTabEvent.receiveAsFlow().collectLatest {
-                        tabNavigator.current = when (it) {
-                            is Tab.Library -> LibraryTab
-                            Tab.Updates -> UpdatesTab
-                            Tab.History -> HistoryTab
-                            is Tab.Browse -> {
-                                if (it.toExtensions) {
-                                    BrowseTab.showExtension()
-                                }
-                                BrowseTab
-                            }
-                            is Tab.More -> MoreTab
-                        }
 
-                        if (it is Tab.Library && it.mangaIdToOpen != null) {
-                            navigator.push(MangaScreen(it.mangaIdToOpen))
+                launch {
+                    openTabEvent.receiveAsFlow()
+                        .collectLatest {
+                            tabNavigator.current = when (it) {
+                                is Tab.Library -> LibraryTab
+                                Tab.Updates -> UpdatesTab
+                                Tab.History -> HistoryTab
+                                is Tab.Browse -> {
+                                    if (it.toExtensions) {
+                                        BrowseTab.showExtension()
+                                    }
+                                    BrowseTab
+                                }
+                                is Tab.More -> MoreTab
+                            }
+
+                            if (
+                                it is Tab.Library &&
+                                it.mangaIdToOpen != null
+                            ) {
+                                navigator.push(
+                                    MangaScreen(it.mangaIdToOpen),
+                                )
+                            }
+
+                            if (it is Tab.More && it.toDownloads) {
+                                navigator.push(DownloadQueueScreen)
+                            }
                         }
-                        if (it is Tab.More && it.toDownloads) {
-                            navigator.push(DownloadQueueScreen)
-                        }
-                    }
                 }
             }
         }
     }
-
 
     @Composable
     private fun FloatingGlassNavigation() {
         val tabNavigator = LocalTabNavigator.current
         val navigator = LocalNavigator.currentOrThrow
         val scope = rememberCoroutineScope()
-        val dark = isSystemInDarkTheme()
+
+        val dark =
+            MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
         GlassSurface(
             modifier = Modifier
@@ -229,46 +270,67 @@ object HomeScreen : Screen() {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TABS.fastForEach { tab ->
-                    val selected = tabNavigator.current::class == tab::class
+                    val selected =
+                        tabNavigator.current::class == tab::class
+
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(22.dp))
+                            .background(
+                                if (selected) {
+                                    MaterialTheme.colorScheme.primary.copy(
+                                        alpha = if (dark) 0.22f else 0.12f,
+                                    )
+                                } else {
+                                    Color.Transparent
+                                },
+                            )
                             .clickable(role = Role.Tab) {
                                 if (!selected) {
                                     tabNavigator.current = tab
                                 } else {
-                                    scope.launch { tab.onReselect(navigator) }
+                                    scope.launch {
+                                        tab.onReselect(navigator)
+                                    }
                                 }
                             }
                             .padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            horizontalAlignment =
+                                Alignment.CenterHorizontally,
+                            verticalArrangement =
+                                Arrangement.spacedBy(2.dp),
                         ) {
                             Box(contentAlignment = Alignment.TopEnd) {
                                 Icon(
                                     painter = tab.options.icon!!,
-                                    contentDescription = tab.options.title,
+                                    contentDescription =
+                                        tab.options.title,
                                     tint = if (selected) {
                                         MaterialTheme.colorScheme.primary
                                     } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                        MaterialTheme.colorScheme
+                                            .onSurfaceVariant
                                     },
                                 )
+
                                 tabBadge(tab)?.invoke()
                             }
+
                             Text(
                                 text = tab.options.title,
-                                style = MaterialTheme.typography.labelSmall,
+                                style =
+                                    MaterialTheme.typography.labelSmall,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 color = if (selected) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                    MaterialTheme.colorScheme
+                                        .onSurfaceVariant
                                 },
                             )
                         }
@@ -287,6 +349,7 @@ object HomeScreen : Screen() {
         val navigator = LocalNavigator.currentOrThrow
         val scope = rememberCoroutineScope()
         val selected = tabNavigator.current::class == tab::class
+
         NavigationSuiteItem(
             navigationSuiteType = navigationSuiteType,
             selected = selected,
@@ -294,7 +357,9 @@ object HomeScreen : Screen() {
                 if (!selected) {
                     tabNavigator.current = tab
                 } else {
-                    scope.launch { tab.onReselect(navigator) }
+                    scope.launch {
+                        tab.onReselect(navigator)
+                    }
                 }
             },
             icon = {
@@ -316,10 +381,14 @@ object HomeScreen : Screen() {
     }
 
     @Composable
-    private fun tabBadge(tab: eu.kanade.presentation.util.Tab): (@Composable () -> Unit)? {
+    private fun tabBadge(
+        tab: eu.kanade.presentation.util.Tab,
+    ): (@Composable () -> Unit)? {
         val context = LocalContext.current
+
         val count by produceState(initialValue = 0, tab) {
             val graph = context.appGraph
+
             when (tab) {
                 is UpdatesTab -> {
                     combine(
@@ -327,19 +396,24 @@ object HomeScreen : Screen() {
                         graph.libraryPreferences.newUpdatesCount.changes(),
                     ) { show, count ->
                         if (show) count else 0
+                    }.collectLatest {
+                        value = it
                     }
-                        .collectLatest { value = it }
                 }
 
                 is BrowseTab -> {
                     graph.sourcePreferences.extensionUpdatesCount.changes()
-                        .collectLatest { value = it }
+                        .collectLatest {
+                            value = it
+                        }
                 }
 
                 else -> value = 0
             }
         }
+
         if (count <= 0) return null
+
         return {
             Badge {
                 val desc = when (tab) {
@@ -357,6 +431,7 @@ object HomeScreen : Screen() {
 
                     else -> null
                 }
+
                 Text(
                     text = count.toString(),
                     modifier = Modifier.semantics {
@@ -380,10 +455,19 @@ object HomeScreen : Screen() {
     }
 
     sealed interface Tab {
-        data class Library(val mangaIdToOpen: Long? = null) : Tab
+        data class Library(
+            val mangaIdToOpen: Long? = null,
+        ) : Tab
+
         data object Updates : Tab
         data object History : Tab
-        data class Browse(val toExtensions: Boolean = false) : Tab
-        data class More(val toDownloads: Boolean) : Tab
+
+        data class Browse(
+            val toExtensions: Boolean = false,
+        ) : Tab
+
+        data class More(
+            val toDownloads: Boolean,
+        ) : Tab
     }
-}
+} 
