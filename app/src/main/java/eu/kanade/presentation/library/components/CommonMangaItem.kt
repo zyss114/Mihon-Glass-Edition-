@@ -305,15 +305,13 @@ private fun GridItemSelectable(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val coverShape = remember {
+        RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp)
+    }
+
     Box(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.small)
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick,
-            )
-            .selectedOutline(isSelected = isSelected, color = MaterialTheme.colorScheme.secondary)
-            .padding(4.dp),
+        modifier = Modifier
+            .clip(coverShape) 
     ) {
         val contentColor = if (isSelected) {
             MaterialTheme.colorScheme.onSecondary
