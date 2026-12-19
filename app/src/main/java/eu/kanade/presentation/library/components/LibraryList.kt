@@ -40,8 +40,9 @@ internal fun LibraryList(
 
         items(
             items = items,
+            key = { it.libraryManga.manga.id },
             contentType = { "library_list_item" },
-        ) { libraryItem ->
+        ) { libraryItem -> 
             val manga = libraryItem.libraryManga.manga
             MangaListItem(
                 isSelected = manga.id in selection,
