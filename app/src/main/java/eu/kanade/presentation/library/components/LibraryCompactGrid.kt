@@ -30,10 +30,10 @@ internal fun LibraryCompactGrid(
         globalSearchItem(searchQuery, onGlobalSearchClicked)
 
         items(
-    items = items,
-    key = { it.libraryManga.manga.id },
-    contentType = { "library_compact_grid_item" },
-) { libraryItem ->
+            items = items,
+            key = { it.libraryManga.manga.id },
+            contentType = { "library_compact_grid_item" },
+        ) { libraryItem -> 
             val manga = libraryItem.libraryManga.manga
             MangaCompactGridItem(
                 isSelected = manga.id in selection,
