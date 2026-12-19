@@ -1,0 +1,184 @@
+name: Phase 3 - Glass Navigation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - glass-edition
+    paths:
+      - '.github/workflows/phase-3-navigation.yml' 
+
+permissions:
+  contents: write
+
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: glass-edition
+
+      - name: Integrate glass navigation
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+
+          p = Path("app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt")
+          s = p.read_text()
+
+          if "FloatingGlassNavigation" in s:
+              raise SystemExit("Phase 3 already integrated")
+
+          anchor = "import androidx.activity.compose.BackHandler"
+          assert anchor in s
+
+          imports = """import androidx.compose.foundation.clickable
+          import androidx.compose.foundation.isSystemInDarkTheme
+          import androidx.compose.foundation.layout.*
+          import androidx.compose.runtime.*
+          import androidx.compose.ui.Alignment
+          import androidx.compose.ui.semantics.Role
+          import androidx.compose.ui.draw.clip
+          import androidx.compose.foundation.shape.RoundedCornerShape
+          import eu.kanade.presentation.glass.GlassSurface
+          """
+
+          s = s.replace(anchor, imports + anchor, 1)
+
+          anchor = "val navigationSuiteState = rememberNavigationSuiteScaffoldState()"
+          assert anchor in s
+          s = s.replace(anchor, anchor + """
+                  var glassNavVisible by remember { mutableStateOf(true) }
+          """, 1)
+
+          anchor = "showBottomNavEvent.receiveAsFlow().collectLatest { show ->"
+          assert anchor in s
+          s = s.replace(anchor, anchor + """
+                          glassNavVisible = show
+          """, 1)
+
+          start = s.index("                NavigationSuiteScaffold(")
+          end = s.index("\n            }\n\n            val goToLibraryTab", start)
+          original = s[start:end]
+
+          replacement = """
+                  if (tabletUi) {
+          """ + original + """
+                  } else {
+                      Column(Modifier.fillMaxSize()) {
+                          Box(Modifier.weight(1f).fillMaxWidth()) {
+                              AnimatedContent(
+                                  targetState = tabNavigator.current,
+                                  transitionSpec = {
+                                      materialFadeThroughIn(
+                                          initialScale = 1f,
+                                          durationMillis = TabFadeDuration,
+                                      ) togetherWith materialFadeThroughOut(
+                                          durationMillis = TabFadeDuration,
+                                      )
+                                  },
+                                  label = "glassTabContent",
+                              ) {
+                                  tabNavigator.saveableState(key = "currentTab", it) {
+                                      it.Content()
+                                  }
+                              }
+                          }
+                          if (glassNavVisible) {
+                              FloatingGlassNavigation()
+                          }
+                      }
+                  }
+          """
+          s = s[:start] + replacement + s[end:]
+
+          anchor = "    @Composable\n    private fun NavigationSuiteItem("
+          assert anchor in s
+
+          component = """
+              @Composable
+              private fun FloatingGlassNavigation() {
+                  val tabNavigator = LocalTabNavigator.current
+                  val navigator = LocalNavigator.currentOrThrow
+                  val scope = rememberCoroutineScope()
+                  val dark = isSystemInDarkTheme()
+
+                  GlassSurface(
+                      modifier = Modifier
+                          .fillMaxWidth()
+                          .windowInsetsPadding(WindowInsets.navigationBars)
+                          .padding(horizontal = 12.dp, vertical = 6.dp),
+                      dark = dark,
+                      radius = 28.dp,
+                  ) {
+                      Row(
+                          modifier = Modifier
+                              .fillMaxWidth()
+                              .padding(horizontal = 4.dp, vertical = 6.dp),
+                          verticalAlignment = Alignment.CenterVertically,
+                      ) {
+                          TABS.fastForEach { tab ->
+                              val selected = tabNavigator.current::class == tab::class
+                              Box(
+                                  modifier = Modifier
+                                      .weight(1f)
+                                      .clip(RoundedCornerShape(22.dp))
+                                      .clickable(role = Role.Tab) {
+                                          if (!selected) {
+                                              tabNavigator.current = tab
+                                          } else {
+                                              scope.launch { tab.onReselect(navigator) }
+                                          }
+                                      }
+                                      .padding(vertical = 8.dp),
+                                  contentAlignment = Alignment.Center,
+                              ) {
+                                  Column(
+                                      horizontalAlignment = Alignment.CenterHorizontally,
+                                      verticalArrangement = Arrangement.spacedBy(2.dp),
+                                  ) {
+                                      Box(contentAlignment = Alignment.TopEnd) {
+                                          Icon(
+                                              painter = tab.options.icon!!,
+                                              contentDescription = tab.options.title,
+                                              tint = if (selected) {
+                                                  MaterialTheme.colorScheme.primary
+                                              } else {
+                                                  MaterialTheme.colorScheme.onSurfaceVariant
+                                              },
+                                          )
+                                          tabBadge(tab)?.invoke()
+                                      }
+                                      Text(
+                                          text = tab.options.title,
+                                          style = MaterialTheme.typography.labelSmall,
+                                          maxLines = 1,
+                                          overflow = TextOverflow.Ellipsis,
+                                          color = if (selected) {
+                                              MaterialTheme.colorScheme.primary
+                                          } else {
+                                              MaterialTheme.colorScheme.onSurfaceVariant
+                                          },
+                                      )
+                                  }
+                              }
+                          }
+                      }
+                  }
+              }
+
+          """
+          s = s.replace(anchor, component + anchor, 1)
+          p.write_text(s)
+          print("Phase 3 navigation integrated")
+          PY
+
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt
+          git diff --cached --quiet || git commit -m "Phase 3: floating glass navigation"
+          git push origin HEAD:glass-edition 
