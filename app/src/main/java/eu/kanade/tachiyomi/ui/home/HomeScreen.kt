@@ -1,5 +1,14 @@
 package eu.kanade.tachiyomi.ui.home
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import eu.kanade.presentation.glass.GlassSurface
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
@@ -87,9 +96,13 @@ object HomeScreen : Screen() {
                     NavigationSuiteType.NavigationBar
                 }
                 val navigationSuiteState = rememberNavigationSuiteScaffoldState()
+        var glassNavVisible by remember { mutableStateOf(true) }
+
                 LaunchedEffect(navigationSuiteState, tabletUi) {
                     if (tabletUi) navigationSuiteState.show()
                     showBottomNavEvent.receiveAsFlow().collectLatest { show ->
+                glassNavVisible = show
+
                         if (tabletUi || show) {
                             navigationSuiteState.show()
                         } else {
@@ -98,6 +111,8 @@ object HomeScreen : Screen() {
                     }
                 }
 
+
+        if (tabletUi) {
                 NavigationSuiteScaffold(
                     navigationSuiteType = navigationSuiteType,
                     state = navigationSuiteState,
@@ -125,6 +140,32 @@ object HomeScreen : Screen() {
                         }
                     }
                 }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    AnimatedContent(
+                        targetState = tabNavigator.current,
+                        transitionSpec = {
+                            materialFadeThroughIn(
+                                initialScale = 1f,
+                                durationMillis = TabFadeDuration,
+                            ) togetherWith materialFadeThroughOut(
+                                durationMillis = TabFadeDuration,
+                            )
+                        },
+                        label = "glassTabContent",
+                    ) {
+                        tabNavigator.saveableState(key = "currentTab", it) {
+                            it.Content()
+                        }
+                    }
+                }
+                if (glassNavVisible) {
+                    FloatingGlassNavigation()
+                }
+            }
+        }
+
             }
 
             val goToLibraryTab = { tabNavigator.current = LibraryTab }
@@ -158,6 +199,78 @@ object HomeScreen : Screen() {
                         }
                         if (it is Tab.More && it.toDownloads) {
                             navigator.push(DownloadQueueScreen)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+
+    @Composable
+    private fun FloatingGlassNavigation() {
+        val tabNavigator = LocalTabNavigator.current
+        val navigator = LocalNavigator.currentOrThrow
+        val scope = rememberCoroutineScope()
+        val dark = isSystemInDarkTheme()
+
+        GlassSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            dark = dark,
+            radius = 28.dp,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TABS.fastForEach { tab ->
+                    val selected = tabNavigator.current::class == tab::class
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(22.dp))
+                            .clickable(role = Role.Tab) {
+                                if (!selected) {
+                                    tabNavigator.current = tab
+                                } else {
+                                    scope.launch { tab.onReselect(navigator) }
+                                }
+                            }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.TopEnd) {
+                                Icon(
+                                    painter = tab.options.icon!!,
+                                    contentDescription = tab.options.title,
+                                    tint = if (selected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                )
+                                tabBadge(tab)?.invoke()
+                            }
+                            Text(
+                                text = tab.options.title,
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
                         }
                     }
                 }
